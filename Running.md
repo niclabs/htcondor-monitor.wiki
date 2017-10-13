@@ -61,3 +61,32 @@ WantedBy=multi-user.target
 Create the directory `/etc/uwsgi/sites` if it doesn't exist already `mkdir -p /etc/uwsgi/sites`. Create a link to your ini file `ln -s /etc/uwsgi/sites/condor-exporter.ini /full/path/to/condor-exporter.ini`. Then create a link to your service file `ln -s /etc/systemd/system/uwsgi.service /full/path/to/uwsgi.service`.
 
 Once the two files are linked simply start the uwsgi service with `systemctl start uwsgi.service`. And configure it to run on startup with `systemctl enable uwsgi.service`.
+
+# Monitor
+
+The monitor consists of a Prometheus server as a collector and aggregator, and a Grafana server to visualize metrics. A bash script `run.sh` is included to build and run the docker containers.
+
+Before running you must configure the servers. Edit the prometheus config file `prometheus.yml` in the scrape configs:
+```
+scrape_configs:
+  - job_name: "condor_exporter"
+    scrape_interval: "1m"
+    metrics_path: /
+    scheme: "http"
+    static_configs:
+      - targets: ['172.30.65.217:9118']
+```
+Replace the `targets` with the ip and port of the running condor exporter. You can also set the scrape interval, which controls how often prometheus will query the exporter.
+Then to configure the grafana server, edit the `run.sh` script in the following lines:
+```
+GRAFANA_PASS="secret"
+GRAFANA_PORT="3000"
+PROMETHEUS_PORT="9091"
+``` 
+to set the Grafana password, and the Prometheus and Grafana ports.
+Now you can use the `run.sh` script to build the containers and run them:
+```
+./run.sh build
+./run.sh run
+``` 
+Now you can use a web browser to check the Prometheus and Granafa servers on the specified ports. Depending on your scrape interval config it might take a while for the Prometheus server to gather some data from the exporter.
